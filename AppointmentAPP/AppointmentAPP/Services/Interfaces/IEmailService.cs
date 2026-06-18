@@ -1,4 +1,4 @@
-﻿namespace AppointmentAPP.Services
+﻿namespace AppointmentAPP.Services.Interfaces
 {
     public interface IEmailService
     {
