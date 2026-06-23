@@ -138,6 +138,9 @@ namespace AppointmentAPP.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<decimal>("PriceAtBooking")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<Guid>("ProviderId")
                         .HasColumnType("uniqueidentifier");
 
@@ -455,6 +458,9 @@ namespace AppointmentAPP.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uniqueidentifier");
 
@@ -476,6 +482,8 @@ namespace AppointmentAPP.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AppointmentId");
+
                     b.HasIndex("ClientId");
 
                     b.HasIndex("ProviderId");
@@ -494,6 +502,9 @@ namespace AppointmentAPP.Data.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("DeactivatedByAdmin")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -907,6 +918,12 @@ namespace AppointmentAPP.Data.Migrations
 
             modelBuilder.Entity("AppointmentAPP.Models.Review", b =>
                 {
+                    b.HasOne("AppointmentAPP.Models.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("AppointmentAPP.Models.AppUser", "Client")
                         .WithMany("Reviews")
                         .HasForeignKey("ClientId")
@@ -918,6 +935,8 @@ namespace AppointmentAPP.Data.Migrations
                         .HasForeignKey("ProviderId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Appointment");
 
                     b.Navigation("Client");
 
