@@ -92,6 +92,9 @@ namespace AppointmentAPP.Data.Migrations
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("StripeCustomerId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("TwoFactorCode")
                         .HasColumnType("nvarchar(max)");
 
@@ -390,6 +393,9 @@ namespace AppointmentAPP.Data.Migrations
                         .HasColumnType("nvarchar(80)");
 
                     b.Property<string>("ContactEmail")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CoverImageUrl")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedAt")
