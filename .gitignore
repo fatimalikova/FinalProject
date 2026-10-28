@@ -2,3 +2,8 @@ bin/
 obj/
 .vs/
 *.user
+
+# Secret configuration files
+appsettings.json
+appsettings.Development.json
+Properties/launchSettings.json
