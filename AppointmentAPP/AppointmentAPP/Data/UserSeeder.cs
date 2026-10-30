@@ -8,10 +8,14 @@ namespace AppointmentAPP.Data
         public static async Task SeedAsync(IServiceProvider serviceProvider)
         {
             var userManager = serviceProvider.GetRequiredService<UserManager<AppUser>>();
+            var config = serviceProvider.GetRequiredService<IConfiguration>();
 
-            const string adminEmail = "REMOVED"; 
-            const string adminPassword = "REMOVED";
-            const string adminUserName = "_admin";
+            var adminEmail = config["AdminSeed:Email"];
+            var adminPassword = config["AdminSeed:Password"];
+            var adminUserName = config["AdminSeed:UserName"] ?? "_admin";
+
+            if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminPassword))
+                return;
 
             var existingAdmin = await userManager.FindByEmailAsync(adminEmail);
             if (existingAdmin is not null)
