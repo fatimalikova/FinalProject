@@ -176,7 +176,7 @@ namespace AppointmentAPP.Services
 
             appointment.StartDateTime = dto.NewStartDateTime;
             appointment.EndDateTime = newEnd;
-            appointment.ReminderSent = false; // yeni vaxt üçün reminder yenidən göndərilməlidir
+            appointment.ReminderSent = false; 
             appointment.UpdatedAt = DateTime.UtcNow;
 
             await db.SaveChangesAsync();
@@ -279,8 +279,7 @@ namespace AppointmentAPP.Services
             }
             catch
             {
-                // Email göndərilməsə də booking uğurlu qalmalıdır.
-                // Real production-da bura logging (ILogger) əlavə olunmalıdır.
+                
             }
         }
 

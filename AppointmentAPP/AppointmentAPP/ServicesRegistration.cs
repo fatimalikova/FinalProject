@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using Microsoft.Extensions.Caching.Memory;
 using System.Text;
 
 namespace AppointmentAPP
@@ -126,10 +127,16 @@ namespace AppointmentAPP
 
             services.AddAutoMapper(typeof(MapperProfile).Assembly);
 
+           
+
             // services registration for dependency injection
             services.AddScoped<IJwtService, JwtService>();
             services.AddScoped<IFileUploadService, FileUploadService>();
             services.AddScoped<IEmailService, EmailService>();
+
+            services.AddMemoryCache();
+            services.AddScoped<IPasswordResetService, PasswordResetService>();
+
             services.AddScoped<IProviderService, ProviderService>();
             services.AddScoped<IServiceManagementService, ServiceManagementService>();
             services.AddScoped<IWorkingHourService, WorkingHourService>();

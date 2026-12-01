@@ -5,6 +5,7 @@ using AppointmentAPP.Exceptions;
 using AppointmentAPP.Helpers;
 using AppointmentAPP.Interfaces;
 using AppointmentAPP.Models;
+using AppointmentAPP.Services;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
@@ -25,7 +26,8 @@ namespace AppointmentAPP.Controller
         RoleManager<IdentityRole<Guid>> roleManager,
         IConfiguration config,
         IJwtService jwtService,
-        IEmailService emailService
+        IEmailService emailService,
+        IPasswordResetService passwordResetService
         ) : ControllerBase
     {
 
@@ -190,37 +192,23 @@ namespace AppointmentAPP.Controller
             return Ok(ResponseModelHelper.SuccessResult("Email uğurla təsdiqləndi!"));
         }
 
+
         [HttpPost("forgot-password")]
+        [AllowAnonymous]
         public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
         {
-            var user = await userManager.FindByEmailAsync(dto.Email);
-            if (user is null)
-                return NotFound(ResponseModelHelper.NotFoundResult<object>("User not found"));
-
-            var token = await userManager.GeneratePasswordResetTokenAsync(user);
-
-            await emailService.SendEmailAsync(dto.Email, "Reset Password",
-                $"<h3>Şifrə sıfırlama</h3><p>Email: <b>{dto.Email}</b></p>" +
-                $"<p>Token:</p><p style='word-break:break-all'><b>{token}</b></p>" +
-                $"<p>Bu tokeni Swagger-də reset-password endpoint-ə yapışdırın.</p>");
-
-            return Ok(ResponseModelHelper.SuccessResult("Şifrə sıfırlama tokeni email-inizə göndərildi."));
+            await passwordResetService.RequestAsync(dto.Email);
+            return Ok(ResponseModelHelper.SuccessResult("If this email is registered, a verification code has been sent."));
         }
 
         [HttpPost("reset-password")]
+        [AllowAnonymous]
         public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
         {
-            var user = await userManager.FindByEmailAsync(dto.Email);
-            if (user is null)
-                return NotFound(ResponseModelHelper.NotFoundResult<object>("User not found"));
-
-            var result = await userManager.ResetPasswordAsync(user, dto.Token, dto.NewPassword);
-            if (!result.Succeeded)
-                return BadRequest(ResponseModelHelper.BadRequestResult<object>(
-                    result.Errors.Select(e => e.Description).ToArray()));
-
-            return Ok(ResponseModelHelper.SuccessResult("Şifrə uğurla dəyişdirildi!"));
+            await passwordResetService.ResetAsync(dto);
+            return Ok(ResponseModelHelper.SuccessResult("Password has been successfully reset."));
         }
+
 
         [HttpPost("refresh")]
         public async Task<IActionResult> Refresh([FromBody] RefreshTokenDto dto)

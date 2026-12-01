@@ -19,7 +19,7 @@ namespace AppointmentAPP.Data
 
             var existingAdmin = await userManager.FindByEmailAsync(adminEmail);
             if (existingAdmin is not null)
-                return; // artıq seed olunub, təkrar yaratma
+                return; 
 
             var admin = new AppUser
             {

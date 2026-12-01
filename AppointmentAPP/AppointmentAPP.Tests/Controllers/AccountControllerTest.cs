@@ -5,6 +5,7 @@ using AppointmentAPP.Dtos.UserDtos;
 using AppointmentAPP.Exceptions;
 using AppointmentAPP.Interfaces;
 using AppointmentAPP.Models;
+using AppointmentAPP.Services;
 using AutoMapper;
 using FluentValidation;
 using FluentValidation.Results;
@@ -22,6 +23,7 @@ namespace AppointmentAPP.Tests.Controllers
     public class AccountControllerTests
     {
         private readonly Mock<IValidator<RegisterDto>> _registerValidatorMock = new();
+        private readonly Mock<IPasswordResetService> _passwordResetServiceMock = new();
         private readonly Mock<IValidator<LoginDto>> _loginValidatorMock = new();
         private readonly Mock<IMapper> _mapperMock = new();
         private readonly Mock<UserManager<AppUser>> _userManagerMock;
@@ -45,7 +47,8 @@ namespace AppointmentAPP.Tests.Controllers
                 _roleManagerMock.Object,
                 _configMock.Object,
                 _jwtServiceMock.Object,
-                _emailServiceMock.Object
+                _emailServiceMock.Object,
+                _passwordResetServiceMock.Object
             );
 
             _controller.ControllerContext = new ControllerContext
@@ -484,71 +487,61 @@ namespace AppointmentAPP.Tests.Controllers
         /* ══════════════════════ FORGOT PASSWORD ══════════════════════ */
 
         [Fact]
-        public async Task ForgotPassword_UserNotFound_ReturnsNotFound()
+        public async Task ForgotPassword_UnknownEmail_ReturnsOk()
         {
             var dto = new ForgotPasswordDto { Email = "noone@a.com" };
-            _userManagerMock.Setup(m => m.FindByEmailAsync(dto.Email)).ReturnsAsync((AppUser)null!);
-
-            var result = await _controller.ForgotPassword(dto);
-
-            Assert.IsType<NotFoundObjectResult>(result);
-        }
-
-        [Fact]
-        public async Task ForgotPassword_Success_SendsEmailWithToken()
-        {
-            var user = NewUser();
-            var dto = new ForgotPasswordDto { Email = user.Email! };
-            _userManagerMock.Setup(m => m.FindByEmailAsync(dto.Email)).ReturnsAsync(user);
-            _userManagerMock.Setup(m => m.GeneratePasswordResetTokenAsync(user)).ReturnsAsync("reset-token-xyz");
 
             var result = await _controller.ForgotPassword(dto);
 
             Assert.IsType<OkObjectResult>(result);
-            _emailServiceMock.Verify(e => e.SendEmailAsync(
-                dto.Email, "Reset Password", It.Is<string>(s => s.Contains("reset-token-xyz"))
-            ), Times.Once);
+            _passwordResetServiceMock.Verify(s => s.RequestAsync(dto.Email), Times.Once);
+        }
+
+        [Fact]
+        public async Task ForgotPassword_RegisteredEmail_ReturnsOk()
+        {
+            var dto = new ForgotPasswordDto { Email = "test@example.com" };
+
+            var result = await _controller.ForgotPassword(dto);
+
+            Assert.IsType<OkObjectResult>(result);
+            _passwordResetServiceMock.Verify(s => s.RequestAsync(dto.Email), Times.Once);
         }
 
         /* ══════════════════════ RESET PASSWORD ══════════════════════ */
 
         [Fact]
-        public async Task ResetPassword_UserNotFound_ReturnsNotFound()
+        public async Task ResetPassword_InvalidCode_ServiceThrows_ReturnsBadRequest()
         {
-            var dto = new ResetPasswordDto { Email = "noone@a.com", Token = "t", NewPassword = "New@123" };
-            _userManagerMock.Setup(m => m.FindByEmailAsync(dto.Email)).ReturnsAsync((AppUser)null!);
+            var dto = new ResetPasswordDto
+            {
+                Email = "test@example.com",
+                Code = "123456",
+                NewPassword = "New@123",
+                ConfirmPassword = "New@123"
+            };
+            _passwordResetServiceMock.Setup(s => s.ResetAsync(dto))
+                .ThrowsAsync(new BadRequestException("Kod yanlışdır və ya müddəti bitib."));
 
-            var result = await _controller.ResetPassword(dto);
-
-            Assert.IsType<NotFoundObjectResult>(result);
-        }
-
-        [Fact]
-        public async Task ResetPassword_InvalidToken_ReturnsBadRequest()
-        {
-            var user = NewUser();
-            var dto = new ResetPasswordDto { Email = user.Email!, Token = "bad-token", NewPassword = "New@123" };
-            _userManagerMock.Setup(m => m.FindByEmailAsync(dto.Email)).ReturnsAsync(user);
-            _userManagerMock.Setup(m => m.ResetPasswordAsync(user, dto.Token, dto.NewPassword))
-                .ReturnsAsync(IdentityResult.Failed(new IdentityError { Description = "Invalid token." }));
-
-            var result = await _controller.ResetPassword(dto);
-
-            var bad = Assert.IsType<BadRequestObjectResult>(result);
-            Assert.Equal("Invalid token.", GetBody(bad).GetProperty("Errors")[0].GetString());
+            await Assert.ThrowsAsync<BadRequestException>(() => _controller.ResetPassword(dto));
+            _passwordResetServiceMock.Verify(s => s.ResetAsync(dto), Times.Once);
         }
 
         [Fact]
         public async Task ResetPassword_Success_ReturnsOk()
         {
-            var user = NewUser();
-            var dto = new ResetPasswordDto { Email = user.Email!, Token = "good-token", NewPassword = "New@123" };
-            _userManagerMock.Setup(m => m.FindByEmailAsync(dto.Email)).ReturnsAsync(user);
-            _userManagerMock.Setup(m => m.ResetPasswordAsync(user, dto.Token, dto.NewPassword)).ReturnsAsync(IdentityResult.Success);
+            var dto = new ResetPasswordDto
+            {
+                Email = "test@example.com",
+                Code = "123456",
+                NewPassword = "New@123",
+                ConfirmPassword = "New@123"
+            };
 
             var result = await _controller.ResetPassword(dto);
 
             Assert.IsType<OkObjectResult>(result);
+            _passwordResetServiceMock.Verify(s => s.ResetAsync(dto), Times.Once);
         }
 
         /* ══════════════════════ REFRESH ══════════════════════ */
